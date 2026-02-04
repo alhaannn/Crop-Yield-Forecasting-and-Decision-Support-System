@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+
+{% block title %}Yield Comparison - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📊 Yield Comparison & Analysis</h1>
+    <p class="page-subtitle">Compare crop yields across seasons, farms, and crops</p>
+</div>
+
+<!-- Comparison Mode Selection -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🎯 Select Comparison Mode</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" id="comparisonForm">
+            <div class="grid grid-3 mb-2">
+                <!-- Comparison Mode -->
+                <div class="form-group">
+                    <label class="form-label">Comparison Type</label>
+                    <select name="mode" class="form-control" onchange="updateFilters(this.value)">
+                        <option value="season" {% if comparison_mode == 'season' %}selected{% endif %}>Compare Seasons</option>
+                        <option value="crop" {% if comparison_mode == 'crop' %}selected{% endif %}>Compare Crops</option>
+                        <option value="farm" {% if comparison_mode == 'farm' %}selected{% endif %}>Compare Farms</option>
+                    </select>
+                </div>
+                
+                <!-- Crop Selection (for season and farm comparison) -->
+                <div class="form-group" id="cropField">
+                    <label class="form-label">Select Crop *</label>
+                    <select name="crop" class="form-control">
+                        <option value="">-- Select Crop --</option>
+                        {% for crop in all_crops %}
+                        <option value="{{ crop.pk }}" {% if crop.pk|stringformat:"i" == selected_crop %}selected{% endif %}>
+                            {{ crop.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Farm Selection (for crop comparison) -->
+                <div class="form-group" id="farmField" style="display: none;">
+                    <label class="form-label">Select Farm *</label>
+                    <select name="farm" class="form-control">
+                        <option value="">-- Select Farm --</option>
+                        {% for farm in all_farms %}
+                        <option value="{{ farm.pk }}" {% if farm.pk|stringformat:"i" == selected_farm %}selected{% endif %}>
+                            {{ farm.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Submit Button -->
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button type="submit" class="btn btn-success" style="width: 100%;">🔍 Compare</button>
+                </div>
+            </div>
+        </form>
+        
+        <!-- Quick Access Buttons -->
+        <div class="d-flex gap-1 mt-1">
+            <a href="{% url 'benchmark_analysis' %}" class="btn btn-primary">📈 Benchmarks</a>
+            <a href="{% url 'performance_trends' %}" class="btn btn-info">📊 Trends</a>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">🏠 Dashboard</a>
+        </div>
+    </div>
+</div>
+
+{% if comparison_data %}
+<!-- Comparison Results -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <h2 style="margin: 0; color: white;">
+            📊 Results: 
+            {% if comparison_data.mode == 'season' %}
+                Season Comparison for {{ comparison_data.crop.name }}
+            {% elif comparison_data.mode == 'crop' %}
+                Crop Comparison for {{ comparison_data.farm.name }}
+            {% elif comparison_data.mode == 'farm' %}
+                Farm Comparison for {{ comparison_data.crop.name }}
+            {% endif %}
+        </h2>
+    </div>
+    <div class="card-body">
+        <!-- Statistics Summary -->
+        {% if statistics %}
+        <div class="alert alert-success mb-2">
+            <strong>📈 Summary:</strong>
+            {% if comparison_data.mode == 'season' %}
+                Found {{ statistics.total_records }} yield records. Average yield: <strong>{{ statistics.overall_avg|floatformat:0 }} kg/ha</strong>
+                {% if statistics.best_season %}
+                    | Best Season: <strong>{{ statistics.best_season.get_season_display }} ({{ statistics.best_season.avg_yield|floatformat:0 }} kg/ha)</strong>
+                {% endif %}
+            {% elif comparison_data.mode == 'crop' %}
+                {{ statistics.total_crops }} crops compared with {{ statistics.total_records }} records.
+                {% if statistics.best_crop %}
+                    Best performing: <strong>{{ statistics.best_crop.crop__name }} ({{ statistics.best_crop.avg_yield|floatformat:0 }} kg/ha)</strong>
+                {% endif %}
+            {% elif comparison_data.mode == 'farm' %}
+                {{ statistics.total_farms }} farms compared. Typical yield for {{ comparison_data.crop.name }}: <strong>{{ statistics.typical_yield|floatformat:0 }} kg/ha</strong>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        {% if comparison_data.results %}
+        <!-- Comparison Chart -->
+        <div class="mb-2">
+            <canvas id="comparisonChart" style="max-height: 400px;"></canvas>
+        </div>
+        
+        <!-- Comparison Table -->
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        {% if comparison_data.mode == 'season' %}
+                            <th>Season</th>
+                        {% elif comparison_data.mode == 'crop' %}
+                            <th>Crop</th>
+                        {% elif comparison_data.mode == 'farm' %}
+                            <th>Farm</th>
+                            <th>Location</th>
+                        {% endif %}
+                        <th>Avg Yield (kg/ha)</th>
+                        <th>Max Yield (kg/ha)</th>
+                        <th>Min Yield (kg/ha)</th>
+                        <th>Records</th>
+                        <th>Total Area (ha)</th>
+                        {% if comparison_data.mode == 'farm' %}
+                            <th>vs Typical</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in comparison_data.results %}
+                    <tr>
+                        {% if comparison_data.mode == 'season' %}
+                            <td><strong>{{ item.get_season_display }}</strong></td>
+                        {% elif comparison_data.mode == 'crop' %}
+                            <td>
+                                <a href="{% url 'crop_detail' item.crop__pk %}">{{ item.crop__name }}</a>
+                            </td>
+                        {% elif comparison_data.mode == 'farm' %}
+                            <td>
+                                <a href="{% url 'farm_detail' item.farm__pk %}">{{ item.farm__name }}</a>
+                            </td>
+                            <td>{{ item.farm__location }}</td>
+                        {% endif %}
+                        <td><span class="badge badge-success">{{ item.avg_yield|floatformat:0 }}</span></td>
+                        <td>{{ item.max_yield|floatformat:0 }}</td>
+                        <td>{{ item.min_yield|floatformat:0 }}</td>
+                        <td>{{ item.count }}</td>
+                        <td>{{ item.total_area|floatformat:1 }}</td>
+                        {% if comparison_data.mode == 'farm' %}
+                            <td>
+                                {% with diff=item.avg_yield|add:statistics.typical_yield|floatformat:0 %}
+                                {% if item.avg_yield > statistics.typical_yield %}
+                                    <span class="badge badge-success">+{{ item.avg_yield|floatformat:0|add:"-"|add:statistics.typical_yield|floatformat:0 }}</span>
+                                {% else %}
+                                    <span class="badge badge-warning">{{ item.avg_yield|floatformat:0|add:"-"|add:statistics.typical_yield|floatformat:0 }}</span>
+                                {% endif %}
+                                {% endwith %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+            <h4>⚠️ No Data Found</h4>
+            <p><strong>
+            {% if comparison_data.mode == 'season' %}
+                No yield records found for {{ comparison_data.crop.name }}.
+            {% elif comparison_data.mode == 'crop' %}
+                No crops have been grown on {{ comparison_data.farm.name }} yet, or no yield records have been added.
+            {% elif comparison_data.mode == 'farm' %}
+                No farms have grown {{ comparison_data.crop.name }} yet, or no yield records have been added.
+            {% endif %}
+            </strong></p>
+            <p class="mt-1"><strong>To see comparison data:</strong></p>
+            <ul>
+                <li>Go to <a href="{% url 'yield_list' %}">Yield Records</a> and add yield data</li>
+                <li>Make sure yield records are linked to farms and crops</li>
+                <li>Try selecting a different 
+                    {% if comparison_data.mode == 'crop' %}farm{% else %}crop{% endif %}
+                    from the dropdown above
+                </li>
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <strong>ℹ️ Select comparison parameters above to view results.</strong>
+    <p class="mt-1">Choose a comparison type and select the required filters, then click "Compare" to see detailed analysis.</p>
+</div>
+{% endif %}
+
+<!-- Additional Information -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">💡 Comparison Modes Explained</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            <div class="card" style="border-left: 4px solid #4caf50;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">🌾 Compare Seasons</h3>
+                    <p>Select a crop to compare yield performance across different growing seasons (Kharif, Rabi, Zaid, Summer, etc.).</p>
+                </div>
+            </div>
+            <div class="card" style="border-left: 4px solid #2196f3;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">🌱 Compare Crops</h3>
+                    <p>Select a farm to compare performance of different crops grown on that farm.</p>
+                </div>
+            </div>
+            <div class="card" style="border-left: 4px solid #ff9800;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">🏞️ Compare Farms</h3>
+                    <p>Select a crop to compare how different farms perform when growing the same crop.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+// Show/hide fields based on comparison mode
+function updateFilters(mode) {
+    const cropField = document.getElementById('cropField');
+    const farmField = document.getElementById('farmField');
+    
+    if (mode === 'crop') {
+        cropField.style.display = 'none';
+        farmField.style.display = 'block';
+    } else {
+        cropField.style.display = 'block';
+        farmField.style.display = 'none';
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateFilters('{{ comparison_mode }}');
+    
+    {% if chart_data %}
+    // Comparison Chart
+    const ctx = document.getElementById('comparisonChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ chart_data.labels|safe }},
+                datasets: [
+                    {
+                        label: 'Average Yield (kg/ha)',
+                        data: {{ chart_data.avg_yields|safe }},
+                        backgroundColor: '#4caf50',
+                        borderColor: '#388e3c',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Max Yield (kg/ha)',
+                        data: {{ chart_data.max_yields|safe }},
+                        backgroundColor: '#2196f3',
+                        borderColor: '#1976d2',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Min Yield (kg/ha)',
+                        data: {{ chart_data.min_yields|safe }},
+                        backgroundColor: '#ff9800',
+                        borderColor: '#f57c00',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Yield Comparison Analysis'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Yield (kg/ha)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+});
+</script>
+
+{% endblock %}

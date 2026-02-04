@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}Weather Analytics - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🌤️ Weather Analytics</h1>
+    <p class="page-subtitle">Comprehensive weather data analysis and trends</p>
+</div>
+
+<!-- Weather Statistics -->
+<div class="grid grid-4 mb-2">
+    <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ weather_stats.avg_temp|floatformat:1|default:"N/A" }}°C</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Average Temperature</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ weather_stats.avg_rainfall|floatformat:1|default:"N/A" }} mm</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Average Rainfall</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #00bcd4 0%, #26c6da 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ weather_stats.avg_humidity|floatformat:1|default:"N/A" }}%</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Average Humidity</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #f44336 0%, #ef5350 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ weather_stats.max_temp|floatformat:1|default:"N/A" }}°C</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Max Temperature</span>
+    </div>
+</div>
+
+<!-- Weather Trends Chart -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">📊 30-Day Weather Trends</h2>
+    </div>
+    <div class="card-body">
+        <canvas id="weatherTrendsChart" style="max-height: 400px;"></canvas>
+    </div>
+</div>
+
+<!--Recent Weather Data -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">📅 Recent Weather Records (Last 7 Days)</h2>
+    </div>
+    <div class="card-body">
+        {% if recent_weather %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Farm</th>
+                        <th>Temperature (°C)</th>
+                        <th>Rainfall (mm)</th>
+                        <th>Humidity (%)</th>
+                        <th>Wind (km/h)</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for weather in recent_weather %}
+                    <tr>
+                        <td>{{ weather.date|date:"d M Y" }}</td>
+                        <td><a href="{% url 'farm_detail' weather.farm.pk %}">{{ weather.farm.name }}</a></td>
+                        <td>
+                            <span class="badge badge-secondary">Min: {{ weather.temperature_min }}°C</span>
+                            <span class="badge badge-info">Avg: {{ weather.temperature_avg }}°C</span>
+                            <span class="badge badge-danger">Max: {{ weather.temperature_max }}°C</span>
+                        </td>
+                        <td>{{ weather.rainfall_mm }} mm</td>
+                        <td>{{ weather.humidity_percent }}%</td>
+                        <td>{{ weather.wind_speed }} km/h</td>
+                        <td>{{ weather.weather_description|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <strong>ℹ️ No weather data available.</strong> Add farm coordinates and use the "Update Weather" feature on farm pages.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Farms with Weather Data -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">🌍 Farms with Weather Data</h2>
+    </div>
+    <div class="card-body">
+        {% if farms_with_weather %}
+        <div class="grid grid-3">
+            {% for farm in farms_with_weather %}
+            <div class="card" style="border-left: 4px solid #2196f3;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">{{ farm.name }}</h3>
+                    <p><strong>Location:</strong> {{ farm.location }}</p>
+                    <p><strong>Soil Type:</strong> {{ farm.get_soil_type_display }}</p>
+                    <p><strong>Coordinates:</strong> {{ farm.latitude }}, {{ farm.longitude }}</p>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'farm_detail' farm.pk %}" class="btn btn-sm btn-primary">View Farm</a>
+                        <a href="{% url 'farm_analytics' farm.pk %}" class="btn btn-sm btn-success">Analytics</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+            <strong>⚠️ No farms with weather data.</strong> Add latitude and longitude to farms and update weather.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Weather Trends Chart
+    const weatherCtx = document.getElementById('weatherTrendsChart');
+    if (weatherCtx) {
+        new Chart(weatherCtx, {
+            type: 'line',
+            data: {
+                labels: {{ chart_dates|safe }},
+                datasets: [
+                    {
+                        label: 'Temperature (°C)',
+                        data: {{ chart_temps|safe }},
+                        borderColor: '#ff9800',
+                        backgroundColor: 'rgba(255, 152, 0, 0.1)',
+                        yAxisID: 'y',
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Rainfall (mm)',
+                        data: {{ chart_rainfall|safe }},
+                        borderColor: '#2196f3',
+                        backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                        yAxisID: 'y1',
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Humidity (%)',
+                        data: {{ chart_humidity|safe }},
+                        borderColor: '#00bcd4',
+                        backgroundColor: 'rgba(0, 188, 212, 0.1)',
+                        yAxisID: 'y2',
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Weather Conditions Over Time'
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Temperature (°C)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Rainfall (mm)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    },
+                    y2: {
+                        type: 'linear',
+                        display: false,
+                        position: 'right',
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %}

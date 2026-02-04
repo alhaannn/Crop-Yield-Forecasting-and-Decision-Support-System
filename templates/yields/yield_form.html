@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Yield Record - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">{{ action }} Yield Record</h1>
+    <p class="page-subtitle">{% if action == 'Create' %}Record new harvest data{% else %}Update yield record{% endif %}</p>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.farm.id_for_label }}">Farm *</label>
+                    {{ form.farm }}
+                    {% if form.farm.errors %}
+                        <div class="alert alert-danger">{{ form.farm.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.crop.id_for_label }}">Crop *</label>
+                    {{ form.crop }}
+                    {% if form.crop.errors %}
+                        <div class="alert alert-danger">{{ form.crop.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.season.id_for_label }}">Season *</label>
+                    {{ form.season }}
+                    {% if form.season.errors %}
+                        <div class="alert alert-danger">{{ form.season.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.year.id_for_label }}">Year *</label>
+                    {{ form.year }}
+                    {% if form.year.errors %}
+                        <div class="alert alert-danger">{{ form.year.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.area_planted.id_for_label }}">Area Planted (Hectares) *</label>
+                    {{ form.area_planted }}
+                    {% if form.area_planted.errors %}
+                        <div class="alert alert-danger">{{ form.area_planted.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.actual_yield.id_for_label }}">Total Yield (kg) *</label>
+                    {{ form.actual_yield }}
+                    {% if form.actual_yield.errors %}
+                        <div class="alert alert-danger">{{ form.actual_yield.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.harvest_date.id_for_label }}">Harvest Date *</label>
+                {{ form.harvest_date }}
+                {% if form.harvest_date.errors %}
+                    <div class="alert alert-danger">{{ form.harvest_date.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.notes.id_for_label }}">Notes</label>
+                {{ form.notes }}
+                <small class="text-muted">Additional observations (optional)</small>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>Note:</strong> Yield per hectare will be calculated automatically.
+            </div>
+
+            <div class="d-flex gap-1 mt-2">
+                <button type="submit" class="btn btn-success">💾 {{ action }} Yield Record</button>
+                <a href="{% url 'yield_list' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

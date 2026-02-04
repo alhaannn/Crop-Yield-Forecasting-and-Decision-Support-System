@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block title %}Planting Advisor - Decision Support{% endblock %}
+
+{% block content %}
+<div class="page-header">
+   <h1 class="page-title">📅 Planting Advisor</h1>
+    <p class="page-subtitle">Optimize your planting schedule for maximum yield potential</p>
+</div>
+
+<!-- Selection Form -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🎯 Select Crop and Farm</h2>
+    </div>
+    <div class="card-body">
+        <form method="get">
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="form-label">Crop:</label>
+                    <select name="crop" class="form-control" required>
+                        <option value="">-- Select Crop --</option>
+                        {% for crop in crops %}
+                        <option value="{{ crop.pk }}" {% if selected_crop.pk == crop.pk %}selected{% endif %}>
+                            {{ crop.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Farm (Optional):</label>
+                    <select name="farm" class="form-control">
+                        <option value="">-- All Farms --</option>
+                        {% for farm in farms %}
+                        <option value="{{ farm.pk }}" {% if selected_farm and selected_farm.pk == farm.pk %}selected{% endif %}>
+                            {{ farm.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button type="submit" class="btn btn-info" style="width: 100%;">📅 Get Advice</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if selected_crop %}
+<!-- Crop Info -->
+<div class="card mb-2" style="border-left: 4px solid #4caf50;">
+    <div class="card-body">
+        <h3 style="margin-top: 0;">🌱 Analyzing: {{ selected_crop.name }}</h3>
+        <p><strong>Typical Yield:</strong> {{ selected_crop.typical_yield_per_hectare|floatformat:0 }} kg/ha</p>
+        {% if selected_farm %}
+        <p><strong>Farm:</strong> {{ selected_farm.name }} - {{ selected_farm.location }}</p>
+        {% else %}
+        <p><strong>Analysis:</strong> All farms growing {{ selected_crop.name }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Seasonal Performance -->
+{% if seasonal_data %}
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🌾 Seasonal Performance Analysis</h2>
+    </div>
+    <div class="card-body">
+        <p class="mb-2"><strong>Historical performance by season:</strong></p>
+        
+        <!-- Top Seasons Cards -->
+        <div class="grid grid-4 mb-2">
+            {% for season in seasonal_data %}
+            <div class="card" style="border-left: 4px solid 
+                {% if season.badge == 'success' %}#4caf50
+                {% elif season.badge == 'info' %}#2196f3
+                {% else %}#ff9800{% endif %};">
+                <div class="card-body text-center">
+                    <h3 style="margin: 0;">{{ season.season }}</h3>
+                    <div style="font-size: 2rem; font-weight: bold; color: #4caf50; margin: 1rem 0;">
+                        {{ season.avg_yield|floatformat:0 }}
+                    </div>
+                    <p class="text-muted" style="margin: 0;">kg/ha average</p>
+                    <div class="mt-1">
+                        <span class="badge badge-{{ season.badge }}">{{ season.recommendation }}</span>
+                    </div>
+                    <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.875rem;">
+                        {{ season.performance|floatformat:0 }}% of typical yield
+                    </p>
+                    <p class="text-muted" style="font-size: 0.875rem;">
+                        Based on {{ season.record_count }} record{{ season.record_count|pluralize }}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Detailed Comparison Table -->
+        <h3>Detailed Seasonal Comparison</h3>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Season</th>
+                        <th>Average Yield</th>
+                        <th>Max Yield</th>
+                        <th>Performance</th>
+                        <th>Records</th>
+                        <th>Recommendation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for season in seasonal_data %}
+                    <tr>
+                        <td>
+                            {% if forloop.counter == 1 %}🥇
+                            {% elif forloop.counter == 2 %}🥈
+                            {% elif forloop.counter == 3 %}🥉
+                            {% else %}#{{ forloop.counter }}
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ season.season }}</strong></td>
+                        <td><span class="badge badge-success">{{ season.avg_yield|floatformat:0 }} kg/ha</span></td>
+                        <td>{{ season.max_yield|floatformat:0 }} kg/ha</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="background: #e0e0e0; width: 100px; height: 20px; border-radius: 10px; overflow: hidden;">
+                                    <div style="background: 
+                                        {% if season.performance >= 100 %}#4caf50
+                                        {% elif season.performance >= 80 %}#2196f3
+                                        {% else %}#ff9800{% endif %};
+                                        width: {{ season.performance|floatformat:0 }}%; height: 100%;"></div>
+                                </div>
+                                <span>{{ season.performance|floatformat:0 }}%</span>
+                            </div>
+                        </td>
+                        <td>{{ season.record_count }}</td>
+                        <td><span class="badge badge-{{ season.badge }}">{{ season.recommendation }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Farm-Specific Advice -->
+{% if advice %}
+<div class="card mb-2" style="border-left: 4px solid #ff9800;">
+    <div class="card-header">
+        <h2 style="margin: 0;">💡 Personalized Advice for {{ selected_farm.name }}</h2>
+    </div>
+    <div class="card-body">
+        <p><strong>Your farm's performance with {{ selected_crop.name }}:</strong></p>
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 style="margin: 0;">Average Yield</h3>
+                    <div style="font-size: 2.5rem; font-weight: bold; color: #4caf50; margin: 1rem 0;">
+                        {{ advice.farm_avg_yield|floatformat:0 }}
+                    </div>
+                    <p class="text-muted">kg/ha on your farm</p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body text-center">
+                    <h3 style="margin: 0;">Farm Performance</h3>
+                    <div style="font-size: 2.5rem; font-weight: bold; color: 
+                        {% if advice.farm_performance >= 100 %}#4caf50
+                        {% elif advice.farm_performance >= 80 %}#2196f3
+                        {% else %}#ff9800{% endif %}; margin: 1rem 0;">
+                        {{ advice.farm_performance|floatformat:0 }}%
+                    </div>
+                    <p class="text-muted">of typical yield</p>
+                </div>
+            </div>
+        </div>
+        
+        <h4 class="mt-2">Recommendations:</h4>
+        <ul>
+            {% if advice.farm_performance >= 100 %}
+            <li>✓ Excellent! Your farm is performing above typical yield</li>
+            <li>✓ Continue current practices</li>
+            <li>✓ Consider expanding cultivation of {{ selected_crop.name }}</li>
+            {% elif advice.farm_performance >= 80 %}
+            <li>✓ Good performance - close to typical yield</li>
+            <li>Review best-performing seasons and replicate conditions</li>
+            <li>Small improvements could push you above typical yield</li>
+            {% else %}
+            <li>⚠️ Performance below typical - room for improvement</li>
+            <li>Review soil conditions and fertilization practices</li>
+            <li>Consider planting in higher-performing seasons</li>
+            <li>Consult resource optimizer for soil recommendations</li>
+            {% endif %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+
+<!-- General Advice -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">📋 General Planting Recommendations</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div>
+                <h4>✓ Best Practices:</h4>
+                <ul>
+                    <li>Plant in the highest-performing season for maximum yield</li>
+                    <li>Prepare soil 2-3 weeks before planting</li>
+                    <li>Ensure adequate soil moisture before planting</li>
+                    <li>Test soil and adjust pH if needed</li>
+                    <li>Apply appropriate fertilizers based on soil tests</li>
+                </ul>
+            </div>
+            <div>
+                <h4>⚠️ Common Mistakes to Avoid:</h4>
+                <ul>
+                    <li>Planting in low-performing seasons</li>
+                    <li>Ignoring soil test recommendations</li>
+                    <li>Inadequate land preparation</li>
+                    <li>Wrong planting depth or spacing</li>
+                    <li>Not monitoring weather conditions</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="alert alert-info">
+    <strong>ℹ️ No historical data available.</strong>
+    <p>There are no yield records for {{ selected_crop.name }}{% if selected_farm %} on {{ selected_farm.name }}{% endif %}. Add yield records to see seasonal performance analysis.</p>
+</div>
+{% endif %}
+
+{% else %}
+<!-- Initial State -->
+<div class="card">
+    <div class="card-body">
+        <div class="text-center" style="padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">📅</div>
+            <h2>Plan Your Planting Schedule</h2>
+            <p class="text-muted">Select a crop above to analyze seasonal performance and get planting recommendations.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="mt-2">
+    <a href="{% url 'decision_support' %}" class="btn btn-secondary">← Back to Decision Support</a>
+</div>
+
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Decision Support System - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🎯 Decision Support System</h1>
+    <p class="page-subtitle">Intelligent recommendations and expert guidance for optimal farming decisions</p>
+</div>
+
+<!-- Introduction -->
+<div class="card mb-2" style="border-left: 4px solid #4caf50;">
+    <div class="card-body">
+        <h2 style="margin-top: 0;">💡 Expert System for Smart Farming</h2>
+        <p>Our Decision Support System analyzes your farm data, soil conditions, weather patterns, and historical performance to provide actionable recommendations. Make data-driven decisions to maximize yield and minimize risk.</p>
+    </div>
+</div>
+
+<!-- Decision Tools Grid -->
+<div class="grid grid-2 mb-2">
+    <!-- Crop Recommendation -->
+    <div class="card" style="border-left: 4px solid #4caf50;">
+        <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+            <h2 style="margin: 0; color: white;">🌱 Crop Recommendation</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>What it does:</strong></p>
+            <ul>
+                <li>Analyzes your farm's soil and climate conditions</li>
+                <li>Reviews historical crop performance</li>
+                <li>Recommends best crops for your farm</li>
+                <li>Provides detailed reasoning for each recommendation</li>
+            </ul>
+            <p><strong>Factors considered:</strong></p>
+            <ul class="mb-2">
+                <li>Soil pH, nitrogen, phosphorus, potassium levels</li>
+                <li>Historical yield performance</li>
+                <li>Crop market potential</li>
+                <li>Seasonal suitability</li>
+            </ul>
+            <a href="{% url 'crop_recommendation' %}" class="btn btn-success" style="width: 100%;">🔍 Get Crop Recommendations</a>
+        </div>
+    </div>
+
+    <!-- Planting Advisor -->
+    <div class="card" style="border-left: 4px solid #2196f3;">
+        <div class="card-header" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+            <h2 style="margin: 0; color: white;">📅 Planting Advisor</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>What it does:</strong></p>
+            <ul>
+                <li>Identifies optimal planting seasons</li>
+                <li>Analyzes seasonal performance trends</li>
+                <li>Provides timing recommendations</li>
+                <li>Maximizes yield potential</li>
+            </ul>
+            <p><strong>Features:</strong></p>
+            <ul class="mb-2">
+                <li>Season-by-season yield analysis</li>
+                <li>Historical performance comparison</li>
+                <li>Farm-specific recommendations</li>
+                <li>Best and worst season identification</li>
+            </ul>
+            <a href="{% url 'planting_advisor' %}" class="btn btn-info" style="width: 100%;">📅 Plan Planting Schedule</a>
+        </div>
+    </div>
+
+    <!-- Resource Optimizer -->
+    <div class="card" style="border-left: 4px solid #ff9800;">
+        <div class="card-header" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+            <h2 style="margin: 0; color: white;">⚙️ Resource Optimizer</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>What it does:</strong></p>
+            <ul>
+                <li>Assesses current soil health</li>
+                <li>Recommends fertilizer applications</li>
+                <li>Optimizes water management</li>
+                <li>Reduces resource waste</li>
+            </ul>
+            <p><strong>Optimization areas:</strong></p>
+            <ul class="mb-2">
+                <li>Nitrogen, Phosphorus, Potassium (NPK) levels</li>
+                <li>Soil pH balance</li>
+                <li>Organic matter content</li>
+                <li>Irrigation efficiency</li>
+            </ul>
+            <a href="{% url 'resource_optimizer' %}" class="btn btn-warning" style="width: 100%;">⚙️ Optimize Resources</a>
+        </div>
+    </div>
+
+    <!-- Risk Assessment -->
+    <div class="card" style="border-left: 4px solid #f44336;">
+        <div class="card-header" style="background: linear-gradient(135deg, #f44336 0%, #e57373 100%); color: white;">
+            <h2 style="margin: 0; color: white;">⚠️ Risk Assessment</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>What it does:</strong></p>
+            <ul>
+                <li>Identifies potential risks and vulnerabilities</li>
+                <li>Assesses data quality and recency</li>
+                <li>Evaluates soil health risks</li>
+                <li>Provides mitigation strategies</li>
+            </ul>
+            <p><strong>Risk categories:</strong></p>
+            <ul class="mb-2">
+                <li>Data gaps (missing recent information)</li>
+                <li>Soil quality issues</li>
+                <li>Declining yield trends</li>
+                <li>Environmental factors</li>
+            </ul>
+            <a href="{% url 'risk_assessment' %}" class="btn btn-danger" style="width: 100%;">⚠️ Assess Risks</a>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🔍 How the Decision Support System Works</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4">
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📊</div>
+                <h3>1. Data Collection</h3>
+                <p class="text-muted">Gathers data from your farms, including soil tests, weather, and historical yields</p>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🧮</div>
+                <h3>2. Analysis</h3>
+                <p class="text-muted">Analyzes patterns, trends, and correlations using advanced algorithms</p>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">💡</div>
+                <h3>3. Recommendations</h3>
+                <p class="text-muted">Generates intelligent recommendations based on best practices</p>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+                <h3>4. Action</h3>
+                <p class="text-muted">Implement suggestions and monitor results for continuous improvement</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Benefits -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">✨ Benefits of Using Decision Support</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            <div class="card" style="border-left: 4px solid #4caf50;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">📈 Maximize Yields</h3>
+                    <p>Make informed decisions about which crops to plant, when to plant them, and how to optimize growing conditions for maximum productivity.</p>
+                </div>
+            </div>
+            <div class="card" style="border-left: 4px solid #2196f3;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">💰 Reduce Costs</h3>
+                    <p>Optimize resource use - apply fertilizers only when needed, manage water efficiently, and avoid unnecessary expenses.</p>
+                </div>
+            </div>
+            <div class="card" style="border-left: 4px solid #ff9800;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">⚠️ Minimize Risks</h3>
+                    <p>Identify potential problems early, assess vulnerabilities, and implement mitigation strategies before issues escalate.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

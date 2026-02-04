@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}Soil Analytics - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🌱 Soil Analytics</h1>
+    <p class="page-subtitle">Soil health monitoring and NPK analysis</p>
+</div>
+
+<!-- Soil Statistics -->
+<div class="grid grid-5 mb-2">
+    <div class="stat-card" style="background: linear-gradient(135deg, #9c27b0 0%, #ab47bc 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ soil_stats.avg_ph|floatformat:1|default:"N/A" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Average pH</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ soil_stats.avg_nitrogen|floatformat:0|default:"N/A" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Avg Nitrogen (kg/ha)</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ soil_stats.avg_phosphorus|floatformat:0|default:"N/A" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Avg Phosphorus (kg/ha)</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #f44336 0%, #ef5350 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ soil_stats.avg_potassium|floatformat:0|default:"N/A" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Avg Potassium (kg/ha)</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #795548 0%, #8d6e63 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ soil_stats.avg_organic_matter|floatformat:1|default:"N/A" }}%</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Avg Organic Matter</span>
+    </div>
+</div>
+
+<!-- Soil Health Distribution -->
+<div class="grid grid-2 mb-2">
+    <div class="card">
+        <div class="card-header">
+            <h2 style="margin: 0;">📊 pH Level Distribution</h2>
+        </div>
+        <div class="card-body">
+            <canvas id="phDistributionChart" style="max-height: 250px;"></canvas>
+            <div class="mt-1">
+                <span class="badge badge-success">Good pH (6.0-7.5): {{ soil_health.good_ph }}</span>
+                <span class="badge badge-warning">Poor pH: {{ soil_health.poor_ph }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h2 style="margin: 0;">🌾 Nitrogen Levels</h2>
+        </div>
+        <div class="card-body">
+            <canvas id="nitrogenChart" style="max-height: 250px;"></canvas>
+            <div class="mt-1">
+                <span class="badge badge-success">Adequate (≥200): {{ soil_health.good_nitrogen }}</span>
+                <span class="badge badge-danger">Low (\u003c200): {{ soil_health.low_nitrogen }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NPK Comparison by Farm -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">🎯 NPK Levels by Farm</h2>
+    </div>
+    <div class="card-body">
+        <canvas id="npkChart" style="max-height: 400px;"></canvas>
+    </div>
+</div>
+
+<!-- Recent Soil Tests -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">🧪 Recent Soil Tests</h2>
+    </div>
+    <div class="card-body">
+        {% if recent_soil_tests %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Test Date</th>
+                        <th>Farm</th>
+                        <th>pH Level</th>
+                        <th>Nitrogen (kg/ha)</th>
+                        <th>Phosphorus (kg/ha)</th>
+                        <th>Potassium (kg/ha)</th>
+                        <th>Organic Matter (%)</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for soil in recent_soil_tests %}
+                    <tr>
+                        <td>{{ soil.test_date|date:"d M Y" }}</td>
+                        <td><a href="{% url 'farm_detail' soil.farm.pk %}">{{ soil.farm.name }}</a></td>
+                        <td>
+                            {% if soil.ph_level >= 6.0 and soil.ph_level <= 7.5 %}
+                            <span class="badge badge-success">{{ soil.ph_level }}</span>
+                            {% else %}
+                            <span class="badge badge-warning">{{ soil.ph_level }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ soil.nitrogen_content|floatformat:0 }}</td>
+                        <td>{{ soil.phosphorus_content|floatformat:0 }}</td>
+                        <td>{{ soil.potassium_content|floatformat:0 }}</td>
+                        <td>{{ soil.organic_matter_percent|floatformat:1 }}</td>
+                        <td>
+                            {% if soil.ph_level >= 6.0 and soil.ph_level <= 7.5 and soil.nitrogen_content >= 200 %}
+                            <span class="badge badge-success">Good</span>
+                            {% else %}
+                            <span class="badge badge-warning">Needs Attention</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <strong>ℹ️ No soil test data available.</strong> Add soil test results for your farms to see analytics.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Farms with Soil Data -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">🏞️ Farms with Soil Data</h2>
+    </div>
+    <div class="card-body">
+        {% if farms_with_soil %}
+        <div class="grid grid-3">
+            {% for farm in farms_with_soil %}
+            <div class="card" style="border-left: 4px solid #4caf50;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">{{ farm.name }}</h3>
+                    <p><strong>Soil Type:</strong> {{ farm.get_soil_type_display }}</p>
+                    <p><strong>Location:</strong> {{ farm.location }}</p>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'farm_detail' farm.pk %}" class="btn btn-sm btn-primary">View Farm</a>
+                        <a href="{% url 'farm_analytics' farm.pk %}" class="btn btn-sm btn-success">Analytics</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+            <strong>⚠️ No farms with soil data.</strong> Add soil test results to see analytics.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // pH Distribution Pie Chart
+    const phCtx = document.getElementById('phDistributionChart');
+    if (phCtx) {
+        new Chart(phCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Good pH (6.0-7.5)', 'Poor pH'],
+                datasets: [{
+                    data: [{{ soil_health.good_ph }}, {{ soil_health.poor_ph }}],
+                    backgroundColor: ['#4caf50', '#ff9800'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+    }
+    
+    // Nitrogen Distribution Pie Chart
+    const nCtx = document.getElementById('nitrogenChart');
+    if (nCtx) {
+        new Chart(nCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Adequate (≥200)', 'Low (\u003c200)'],
+                datasets: [{
+                    data: [{{ soil_health.good_nitrogen }}, {{ soil_health.low_nitrogen }}],
+                    backgroundColor: ['#4caf50', '#f44336'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+    }
+    
+    // NPK Comparison Bar Chart
+    const npkCtx = document.getElementById('npkChart');
+    if (npkCtx) {
+        const farmsNPK = {{ farms_npk|safe }};
+        const farmNames = farmsNPK.map(f => f.farm);
+        const nitrogenData = farmsNPK.map(f => f.n);
+        const phosphorusData = farmsNPK.map(f => f.p);
+        const potassiumData = farmsNPK.map(f => f.k);
+        
+        new Chart(npkCtx, {
+            type: 'bar',
+            data: {
+                labels: farmNames,
+                datasets: [
+                    {
+                        label: 'Nitrogen (N)',
+                        data: nitrogenData,
+                        backgroundColor: '#4caf50',
+                        borderColor: '#388e3c',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Phosphorus (P)',
+                        data: phosphorusData,
+                        backgroundColor: '#ff9800',
+                        borderColor: '#f57c00',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Potassium (K)',
+                        data: potassiumData,
+                        backgroundColor: '#f44336',
+                        borderColor: '#d32f2f',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'NPK Nutrient Levels Comparison'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Content (kg/ha)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %}

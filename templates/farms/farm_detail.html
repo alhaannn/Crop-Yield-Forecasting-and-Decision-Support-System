@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ farm.name }} - Farm Details{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-between align-center">
+    <div>
+        <h1 class="page-title">🏞️ {{ farm.name }}</h1>
+        <p class="page-subtitle">{{ farm.location }}</p>
+    </div>
+    <div class="d-flex gap-1">
+        <a href="{% url 'farm_report_pdf' farm.pk %}" class="btn btn-success" target="_blank">📥 Download PDF Report</a>
+        <a href="{% url 'farm_update' farm.pk %}" class="btn btn-secondary">✏️ Edit</a>
+        <a href="{% url 'farm_delete' farm.pk %}" class="btn btn-danger">🗑️ Delete</a>
+    </div>
+</div>
+
+<!-- Farm Details Card -->
+<div class="card mb-2">
+    <div class="card-header">Farm Information</div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            <div>
+                <p class="text-muted">Owner</p>
+                <p><strong>{{ farm.owner_name }}</strong></p>
+            </div>
+            <div>
+                <p class="text-muted">Area</p>
+                <p><strong>{{ farm.area_hectares }} hectares</strong></p>
+            </div>
+            <div>
+                <p class="text-muted">Soil Type</p>
+                <p><span class="badge badge-info">{{ farm.get_soil_type_display }}</span></p>
+            </div>
+        </div>
+        {% if farm.latitude and farm.longitude %}
+        <div class="mt-1">
+            <p class="text-muted">Coordinates</p>
+            <p><strong>{{ farm.latitude }}, {{ farm.longitude }}</strong></p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Yield Records -->
+<div class="card mb-2">
+    <div class="card-header d-flex justify-between align-center">
+        <span>Recent Yield Records</span>
+        <a href="{% url 'yield_create' %}" class="btn btn-success" style="padding: 0.5rem 1rem;">➕ Add Yield</a>
+    </div>
+    <div class="card-body">
+        {% if yield_records %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Crop</th>
+                        <th>Season</th>
+                        <th>Year</th>
+                        <th>Yield (kg/ha)</th>
+                        <th>Harvest Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in yield_records %}
+                    <tr>
+                        <td>{{ record.crop.name }}</td>
+                        <td><span class="badge badge-info">{{ record.get_season_display }}</span></td>
+                        <td>{{ record.year }}</td>
+                        <td><strong>{{ record.yield_per_hectare|floatformat:2 }}</strong></td>
+                        <td>{{ record.harvest_date|date:"d M Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center">No yield records for this farm yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Weather and Soil Data Side by Side -->
+<div class="grid grid-2">
+    <!-- Recent Weather Data -->
+    <div class="card">
+        <div class="card-header">Recent Weather Data</div>
+        <div class="card-body">
+            {% if weather_data %}
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for weather in weather_data %}
+                <div style="padding: 0.5rem 0; border-bottom: 1px solid #e0e0e0;">
+                    <p><strong>{{ weather.date|date:"d M Y" }}</strong></p>
+                    <p class="text-muted" style="font-size: 0.9rem;">
+                        🌡️ {{ weather.temperature_avg }}°C | 
+                        💧 {{ weather.rainfall_mm }}mm | 
+                        💨 {{ weather.humidity_percent }}%
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted text-center">No weather data available.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Soil Test Results -->
+    <div class="card">
+        <div class="card-header">Soil Test Results</div>
+        <div class="card-body">
+            {% if soil_data %}
+            {% for soil in soil_data %}
+            <div style="padding: 0.5rem 0; border-bottom: 1px solid #e0e0e0;">
+                <p><strong>{{ soil.test_date|date:"d M Y" }}</strong></p>
+                <div class="grid grid-2" style="font-size: 0.9rem;">
+                    <p>pH: <strong>{{ soil.ph_level }}</strong></p>
+                    <p>N: <strong>{{ soil.nitrogen_content|floatformat:0 }}</strong> kg/ha</p>
+                    <p>P: <strong>{{ soil.phosphorus_content|floatformat:0 }}</strong> kg/ha</p>
+                    <p>K: <strong>{{ soil.potassium_content|floatformat:0 }}</strong> kg/ha</p>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p class="text-muted text-center">No soil test data available.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}PDF Reports - Generate Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📄 PDF Report Generation</h1>
+    <p class="page-subtitle">Generate professional PDF reports for your farms, crops, and overall system performance</p>
+</div>
+
+<!-- Report Types Grid -->
+<div class="grid grid-3 mb-2">
+    <!-- Farm Reports -->
+    <div class="card" style="border-left: 4px solid #4caf50;">
+        <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+            <h2 style="margin: 0; color: white;">🏞️ Farm Reports</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>Generate comprehensive reports for individual farms</strong></p>
+            <p class="text-muted" style="font-size: 0.875rem;">Includes:</p>
+            <ul style="font-size: 0.875rem;">
+                <li>Farm details and location</li>
+                <li>Yield statistics by crop</li>
+                <li>Soil health status</li>
+                <li>Performance trends</li>
+                <li>Recommendations</li>
+            </ul>
+            
+            <h4 style="margin-top: 1rem;">Select a Farm:</h4>
+            {% if farms %}
+            <div class="form-group">
+                <select id="farmSelect" class="form-control">
+                    <option value="">-- Choose a farm --</option>
+                    {% for farm in farms %}
+                    <option value="{% url 'farm_report_pdf' farm.pk %}">{{ farm.name }} - {{ farm.location }}</option>
+                    {% endfor %}
+                </select>
+                <button onclick="generateFarmReport()" class="btn btn-success" style="width: 100%; margin-top: 1rem;">📥 Generate Farm Report</button>
+            </div>
+            {% else %}
+            <p class="text-muted">No farms available. <a href="{% url 'farm_create' %}">Create a farm first</a>.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Crop Reports -->
+    <div class="card" style="border-left: 4px solid #2196f3;">
+        <div class="card-header" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+            <h2 style="margin: 0; color: white;">🌱 Crop Reports</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>Analyze crop performance across all farms</strong></p>
+            <p class="text-muted" style="font-size: 0.875rem;">Includes:</p>
+            <ul style="font-size: 0.875rem;">
+                <li>Crop information</li>
+                <li>Overall performance stats</li>
+                <li>Performance by farm</li>
+                <li>Seasonal analysis</li>
+                <li>Cultivation tips</li>
+            </ul>
+            
+            <h4 style="margin-top: 1rem;">Select a Crop:</h4>
+            {% if crops %}
+            <div class="form-group">
+                <select id="cropSelect" class="form-control">
+                    <option value="">-- Choose a crop --</option>
+                    {% for crop in crops %}
+                    <option value="{% url 'crop_report_pdf' crop.pk %}">{{ crop.name }}{% if crop.variety %} - {{ crop.variety }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+                <button onclick="generateCropReport()" class="btn btn-info" style="width: 100%; margin-top: 1rem;">📥 Generate Crop Report</button>
+            </div>
+            {% else %}
+            <p class="text-muted">No crops available. <a href="{% url 'crop_create' %}">Create a crop first</a>.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Summary Report -->
+    <div class="card" style="border-left: 4px solid #ff9800;">
+        <div class="card-header" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+            <h2 style="margin: 0; color: white;">📊 System Summary</h2>
+        </div>
+        <div class="card-body">
+            <p><strong>Overall system performance report</strong></p>
+            <p class="text-muted" style="font-size: 0.875rem;">Includes:</p>
+            <ul style="font-size: 0.875rem;">
+                <li>System overview</li>
+                <li>Total farms, crops, records</li>
+                <li>Top performing crops</li>
+                <li>Top performing farms</li>
+                <li>Key statistics</li>
+            </ul>
+            
+            <div style="margin-top: 3.5rem;">
+                <a href="{% url 'summary_report_pdf' %}" class="btn btn-warning" style="width: 100%;" target="_blank">📥 Generate Summary Report</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Features -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">✨ Report Features</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4">
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">📄</div>
+                <h4>Professional Layout</h4>
+                <p class="text-muted" style="font-size: 0.875rem;">Clean, organized PDF documents with proper formatting</p>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">📊</div>
+                <h4>Detailed Analytics</h4>
+                <p class="text-muted" style="font-size: 0.875rem;">Comprehensive statistics and performance metrics</p>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">🎨</div>
+                <h4>Color-Coded Data</h4>
+                <p class="text-muted" style="font-size: 0.875rem;">Visual indicators for easy interpretation</p>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">💡</div>
+                <h4>Recommendations</h4>
+                <p class="text-muted" style="font-size: 0.875rem;">Actionable insights and suggestions</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Usage Tips -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">📖 How to Use</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div>
+                <h4>📥 Downloading Reports:</h4>
+                <ol style="line-height: 2;">
+                    <li>Select the type of report you want to generate</li>
+                    <li>Choose the specific farm or crop (if applicable)</li>
+                    <li>Click the "Generate Report" button</li>
+                    <li>Your PDF will automatically download</li>
+                </ol>
+            </div>
+            <div>
+                <h4>💼 Best Practices:</h4>
+                <ul style="line-height: 2;">
+                    <li>Generate reports regularly to track progress</li>
+                    <li>Share reports with stakeholders and team members</li>
+                    <li>Use reports for decision-making and planning</li>
+                    <li>Keep reports for historical reference</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="alert alert-info mt-2">
+            <strong>💡 Tip:</strong> Reports include the most up-to-date data at the time of generation. For accurate historical analysis, consider generating reports at regular intervals.
+        </div>
+    </div>
+</div>
+
+<div class="mt-2">
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">← Back to Dashboard</a>
+</div>
+
+<script>
+function generateFarmReport() {
+    const select = document.getElementById('farmSelect');
+    const url = select.value;
+    if (url) {
+        window.open(url, '_blank');
+    } else {
+        alert('Please select a farm first');
+    }
+}
+
+function generateCropReport() {
+    const select = document.getElementById('cropSelect');
+    const url = select.value;
+    if (url) {
+        window.open(url, '_blank');
+    } else {
+        alert('Please select a crop first');
+    }
+}
+</script>
+
+{% endblock %}

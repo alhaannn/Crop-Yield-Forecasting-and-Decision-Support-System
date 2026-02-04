@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🌾 Dashboard</h1>
+    <p class="page-subtitle">Real-time overview of your crop yield forecasting system</p>
+</div>
+
+<!-- Performance Alerts -->
+{% if alerts %}
+<div class="card mb-2" style="border-left: 4px solid #ff9800;">
+    <div class="card-header" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🔔 Alerts & Notifications</h2>
+    </div>
+    <div class="card-body">
+        {% for alert in alerts %}
+        <div class="alert alert-{{ alert.type }} mb-1" style="display: flex; align-items: center; justify-content: space-between;">
+            <span>{{ alert.icon }} {{ alert.message }}</span>
+            <a href="{{ alert.link }}" class="btn btn-sm btn-outline">View Details</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Primary Statistics Cards -->
+<div class="grid grid-5 mb-2">
+    <div class="stat-card" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ total_farms }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">🏞️ Total Farms</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ total_crops }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">🌱 Crop Types</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ total_yield_records }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">📊 Yield Records</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ avg_yield }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">📈 Avg Yield (kg/ha)</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ productivity }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">⚡ Productivity</span>
+    </div>
+</div>
+
+<!-- Secondary Statistics Cards -->
+<div class="grid grid-4 mb-2">
+    <div class="stat-card">
+        <span class="stat-value">{{ total_production|floatformat:0 }}</span>
+        <span class="stat-label">Total Production (kg)</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ total_area|floatformat:0 }}</span>
+        <span class="stat-label">Total Area (ha)</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ total_weather_records }}</span>
+        <span class="stat-label">Weather Records</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ total_soil_tests }}</span>
+        <span class="stat-label">Soil Tests</span>
+    </div>
+</div>
+
+<!-- Recent Activity Banner -->
+<div class="card mb-2" style="border-left: 4px solid #4caf50;">
+    <div class="card-body">
+        <h3 style="margin-top: 0;">📅 Last 7 Days Activity</h3>
+        <div class="grid grid-3">
+            <div class="text-center">
+                <div style="font-size: 2rem; font-weight: bold; color: #4caf50;">{{ recent_yields_count }}</div>
+                <div class="text-muted">New Yield Records</div>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 2rem; font-weight: bold; color: #2196f3;">{{ recent_weather_count }}</div>
+                <div class="text-muted">Weather Updates</div>
+            </div>
+            <div class="text-center">
+                <div style="font-size: 2rem; font-weight: bold; color: #ff9800;">{{ recent_soil_count }}</div>
+                <div class="text-muted">Soil Tests</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">⚡ Quick Actions</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4">
+            <a href="{% url 'farm_create' %}" class="btn btn-primary" style="width: 100%;">🏞️ Add Farm</a>
+            <a href="{% url 'crop_create' %}" class="btn btn-success" style="width: 100%;">🌱 Add Crop</a>
+            <a href="{% url 'yield_create' %}" class="btn btn-info" style="width: 100%;">📊 Add Yield</a>
+            <a href="{% url 'predict_yield' %}" class="btn btn-warning" style="width: 100%;">🤖 AI Predict</a>
+        </div>
+        <div class="grid grid-3 mt-1">
+            <a href="{% url 'weather_analytics' %}" class="btn btn-outline" style="width: 100%;">🌤️ Weather Analytics</a>
+            <a href="{% url 'soil_analytics' %}" class="btn btn-outline" style="width: 100%;">🌱 Soil Analytics</a>
+            <a href="{% url 'compare_yields' %}" class="btn btn-outline" style="width: 100%;">📊 Compare Yields</a>
+        </div>
+    </div>
+</div>
+
+<!-- Two Column Layout: Top Performers -->
+<div class="grid grid-2 mb-2">
+    <!-- Top Performing Crops -->
+    <div class="card" style="border-left: 4px solid #4caf50;">
+        <div class="card-header">
+            <h2 style="margin: 0;">🏆 Top Performing Crops</h2>
+        </div>
+        <div class="card-body">
+            {% if top_crops %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Crop</th>
+                                <th>Avg Yield</th>
+                                <th>Records</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for crop in top_crops %}
+                            <tr>
+                                <td>
+                                    {% if forloop.counter == 1 %}
+                                        <span style="font-size: 1.5rem;">🥇</span>
+                                    {% elif forloop.counter == 2 %}
+                                        <span style="font-size: 1.5rem;">🥈</span>
+                                    {% elif forloop.counter == 3 %}
+                                        <span style="font-size: 1.5rem;">🥉</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">#{{ forloop.counter }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><a href="{% url 'crop_detail' crop.pk %}"><strong>{{ crop.name }}</strong></a></td>
+                                <td><span class="badge badge-success">{{ crop.avg_yield|floatformat:0 }} kg/ha</span></td>
+                                <td>{{ crop.record_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'crop_list' %}" class="btn btn-outline">View All Crops</a>
+            {% else %}
+                <p class="text-muted">No data available yet. <a href="{% url 'yield_create' %}">Add yield records</a> to see top performers.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Top Performing Farms -->
+    <div class="card" style="border-left: 4px solid #2196f3;">
+        <div class="card-header">
+            <h2 style="margin: 0;">🏆 Top Performing Farms</h2>
+        </div>
+        <div class="card-body">
+            {% if top_farms %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Farm</th>
+                                <th>Avg Yield</th>
+                                <th>Records</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for farm in top_farms %}
+                            <tr>
+                                <td>
+                                    {% if forloop.counter == 1 %}
+                                        <span style="font-size: 1.5rem;">🥇</span>
+                                    {% elif forloop.counter == 2 %}
+                                        <span style="font-size: 1.5rem;">🥈</span>
+                                    {% elif forloop.counter == 3 %}
+                                        <span style="font-size: 1.5rem;">🥉</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">#{{ forloop.counter }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><a href="{% url 'farm_detail' farm.pk %}"><strong>{{ farm.name }}</strong></a></td>
+                                <td><span class="badge badge-info">{{ farm.avg_yield|floatformat:0 }} kg/ha</span></td>
+                                <td>{{ farm.record_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'farm_list' %}" class="btn btn-outline">View All Farms</a>
+            {% else %}
+                <p class="text-muted">No data available yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity Section -->
+<div class="grid grid-3 mb-2">
+    <!-- Recent Yield Records -->
+    <div class="card">
+        <div class="card-header">
+            <h2 style="margin: 0;">📊 Recent Yield Records</h2>
+        </div>
+        <div class="card-body">
+            {% if recent_yields %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <tbody>
+                            {% for yield in recent_yields|slice:":5" %}
+                            <tr>
+                                <td><strong>{{ yield.crop.name }}</strong></td>
+                                <td>{{ yield.farm.name }}</td>
+                                <td><span class="badge badge-success">{{ yield.yield_per_hectare|floatformat:0 }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'yield_list' %}" class="btn btn-sm btn-outline">View All →</a>
+            {% else %}
+                <p class="text-muted">No yield records yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Weather Data -->
+    <div class="card">
+        <div class="card-header">
+            <h2 style="margin: 0;">🌤️ Recent Weather</h2>
+        </div>
+        <div class="card-body">
+            {% if recent_weather %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <tbody>
+                            {% for weather in recent_weather %}
+                            <tr>
+                                <td><strong>{{ weather.farm.name }}</strong></td>
+                                <td>{{ weather.temperature_avg|floatformat:1 }}°C</td>
+                                <td>{{ weather.rainfall_mm|floatformat:0 }}mm</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'weather_analytics' %}" class="btn btn-sm btn-outline">View Analytics →</a>
+            {% else %}
+                <p class="text-muted">No weather data yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Soil Tests -->
+    <div class="card">
+        <div class="card-header">
+            <h2 style="margin: 0;">🌱 Recent Soil Tests</h2>
+        </div>
+        <div class="card-body">
+            {% if recent_soil %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <tbody>
+                            {% for soil in recent_soil %}
+                            <tr>
+                                <td><strong>{{ soil.farm.name }}</strong></td>
+                                <td>pH: {{ soil.ph_level|floatformat:1 }}</td>
+                                <td>N: {{ soil.nitrogen_ppm|floatformat:0 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'soil_analytics' %}" class="btn btn-sm btn-outline">View Analytics →</a>
+            {% else %}
+                <p class="text-muted">No soil tests yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Performance Chart -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <h2 style="margin: 0; color: white;">📈 Recent Performance Trends</h2>
+    </div>
+    <div class="card-body">
+        <canvas id="performanceChart" style="max-height: 350px;"></canvas>
+    </div>
+</div>
+
+<!-- Seasonal Distribution -->
+{% if season_distribution %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">🌾 Seasonal Distribution</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4">
+            {% for season in season_distribution %}
+            <div class="card" style="text-align: center; border-left: 4px solid #ff9800;">
+                <div class="card-body">
+                    <h3 style="margin: 0;">{{ season.get_season_display|default:season.season }}</h3>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: #4caf50;">{{ season.count }}</div>
+                    <div class="text-muted">Records</div>
+                    <div style="margin-top: 0.5rem;">
+                        <span class="badge badge-success">{{ season.avg_yield|floatformat:0 }} kg/ha</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Farms Needing Attention -->
+{% if farms_needing_attention %}
+<div class="card mb-2" style="border-left: 4px solid #ff9800;">
+    <div class="card-header">
+        <h2 style="margin: 0;">⚠️ Farms Needing Attention</h2>
+    </div>
+    <div class="card-body">
+        <p>The following farms have no data in the last 30 days:</p>
+        <div class="grid grid-3">
+            {% for farm in farms_needing_attention %}
+            <div class="card">
+                <div class="card-body">
+                    <h4 style="margin: 0;"><a href="{% url 'farm_detail' farm.pk %}">{{ farm.name }}</a></h4>
+                    <p class="text-muted" style="margin: 0.5rem 0 0 0;">{{ farm.location }}</p>
+                    <a href="{% url 'yield_create' %}" class="btn btn-sm btn-primary mt-1">Add Data</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Performance Trends Chart
+    const ctx = document.getElementById('performanceChart');
+    if (ctx) {
+        const monthlyData = {{ monthly_yields|safe|default:"[]" }};
+        
+        // Prepare data for chart
+        const labels = monthlyData.map(item => `${item.season || 'Season'} ${item.year}`);
+        const yields = monthlyData.map(item => item.avg_yield);
+        const counts = monthlyData.map(item => item.count);
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels.reverse(),
+                datasets: [{
+                    label: 'Average Yield (kg/ha)',
+                    data: yields.reverse(),
+                    borderColor: '#4caf50',
+                    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    yAxisID: 'y'
+                }, {
+                    label: 'Record Count',
+                    data: counts.reverse(),
+                    borderColor: '#2196f3',
+                    backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Last 6 Months Performance'
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Average Yield (kg/ha)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Number of Records'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

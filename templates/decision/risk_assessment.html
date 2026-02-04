@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Risk Assessment - Decision Support{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">⚠️ Risk Assessment</h1>
+    <p class="page-subtitle">Identify and mitigate risks to protect your farm's productivity</p>
+</div>
+
+<!-- Farm Selection -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #f44336 0%, #e57373 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🎯 Select Farm to Assess</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" class="d-flex align-center gap-1">
+            <div class="form-group" style="flex: 1;">
+                <label class="form-label">Choose a farm:</label>
+                <select name="farm" class="form-control" required>
+                    <option value="">-- Select a farm --</option>
+                    {% for farm in farms %}
+                    <option value="{{ farm.pk }}" {% if selected_farm and selected_farm.pk == farm.pk %}selected{% endif %}>
+                        {{ farm.name }} - {{ farm.location }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-top: 2rem;">
+                <button type="submit" class="btn btn-danger">⚠️ Assess Risks</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if selected_farm %}
+<!-- Farm Info -->
+<div class="card mb-2" style="border-left: 4px solid #2196f3;">
+    <div class="card-body">
+        <h3 style="margin-top: 0;">📍 Assessing: {{ selected_farm.name }}</h3>
+        <p><strong>Location:</strong> {{ selected_farm.location }}</p>
+        <p><strong>Total Area:</strong> {{ selected_farm.total_area }} hectares</p>
+    </div>
+</div>
+
+<!-- Overall Risk Score -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">📊 Overall Risk Assessment</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div class="card text-center" style="border-left: 4px solid 
+                {% if overall_badge == 'success' %}#4caf50
+                {% elif overall_badge == 'warning' %}#ff9800
+                {% else %}#f44336{% endif %};">
+                <div class="card-body">
+                    <h3 style="margin: 0;">Risk Level</h3>
+                    <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0; color: 
+                        {% if overall_badge == 'success' %}#4caf50
+                        {% elif overall_badge == 'warning' %}#ff9800
+                        {% else %}#f44336{% endif %};">
+                        {{ overall_risk }}
+                    </div>
+                    <div style="background: #e0e0e0; width: 100%; height: 30px; border-radius: 15px; overflow: hidden; margin-top: 1rem;">
+                        <div style="background: 
+                            {% if overall_badge == 'success' %}#4caf50
+                            {% elif overall_badge == 'warning' %}#ff9800
+                            {% else %}#f44336{% endif %};
+                            width: {{ risk_score }}%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                            {{ risk_score }}/100
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">Risk Categories</h3>
+                    <div style="padding: 1rem 0;">
+                        <div class="d-flex justify-between align-center mb-1">
+                            <span class="badge badge-success">Low Risk (0-29)</span>
+                            <span class="text-muted">Minimal concern</span>
+                        </div>
+                        <div class="d-flex justify-between align-center mb-1">
+                            <span class="badge badge-warning">Medium Risk (30-59)</span>
+                            <span class="text-muted">Needs attention</span>
+                        </div>
+                        <div class="d-flex justify-between align-center">
+                            <span class="badge badge-danger">High Risk (60+)</span>
+                            <span class="text-muted">Urgent action required</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Identified Risks -->
+{% if risks %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">⚠️ Identified Risks & Mitigation Strategies</h2>
+    </div>
+    <div class="card-body">
+        <p class="mb-2"><strong>The following risks have been identified for {{ selected_farm.name }}:</strong></p>
+        
+        {% for risk in risks %}
+        <div class="card mb-2" style="border-left: 4px solid 
+            {% if risk.badge == 'success' %}#4caf50
+            {% elif risk.badge == 'info' %}#2196f3
+            {% elif risk.badge == 'warning' %}#ff9800
+            {% else %}#f44336{% endif %};">
+            <div class="card-body">
+                <div class="d-flex justify-between align-center mb-1">
+                    <h3 style="margin: 0;">{{ risk.category }}</h3>
+                    <span class="badge badge-{{ risk.badge }}">{{ risk.severity }} Severity</span>
+                </div>
+                
+                <div class="grid grid-2 mt-1">
+                    <div>
+                        <h4>🔍 Issue Identified:</h4>
+                        <p class="alert alert-{{ risk.badge }}" style="margin: 0.5rem 0;">
+                            {{ risk.issue }}
+                        </p>
+                    </div>
+                    <div>
+                        <h4>✅ Recommended Mitigation:</h4>
+                        <p class="alert alert-info" style="margin: 0.5rem 0;">
+                            {{ risk.mitigation }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Risk Summary by Category -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">📋 Risk Summary</h2>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Severity</th>
+                        <th>Issue</th>
+                        <th>Action Required</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for risk in risks %}
+                    <tr>
+                        <td><strong>{{ risk.category }}</strong></td>
+                        <td><span class="badge badge-{{ risk.badge }}">{{ risk.severity }}</span></td>
+                        <td>{{ risk.issue }}</td>
+                        <td>
+                            {% if risk.severity == 'High' %}
+                                <span class="badge badge-danger">Immediate</span>
+                            {% elif risk.severity == 'Medium' %}
+                                <span class="badge badge-warning">This Week</span>
+                            {% else %}
+                                <span class="badge badge-success">Monitor</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Action Plan -->
+<div class="card mb-2" style="border-left: 4px solid #ff9800;">
+    <div class="card-header">
+        <h2 style="margin: 0;">📝 Prioritized Action Plan</h2>
+    </div>
+    <div class="card-body">
+        <h4>Immediate Actions (High Severity):</h4>
+        <ol>
+            {% for risk in risks %}
+                {% if risk.severity == 'High' %}
+                <li><strong>{{ risk.category }}:</strong> {{ risk.mitigation }}</li>
+                {% endif %}
+            {% empty %}
+            <li class="text-muted">No high-severity risks identified ✓</li>
+            {% endfor %}
+        </ol>
+        
+        <h4 class="mt-2">This Week (Medium Severity):</h4>
+        <ol>
+            {% for risk in risks %}
+                {% if risk.severity == 'Medium' %}
+                <li><strong>{{ risk.category }}:</strong> {{ risk.mitigation }}</li>
+                {% endif %}
+            {% empty %}
+            <li class="text-muted">No medium-severity risks identified ✓</li>
+            {% endfor %}
+        </ol>
+        
+        <h4 class="mt-2">Ongoing Monitoring (Low Severity):</h4>
+        <ol>
+            {% for risk in risks %}
+                {% if risk.severity == 'Low' %}
+                <li><strong>{{ risk.category }}:</strong> {{ risk.mitigation }}</li>
+                {% endif %}
+            {% empty %}
+            <li class="text-muted">Continue current best practices</li>
+            {% endfor %}
+        </ol>
+    </div>
+</div>
+
+<!-- Best Practices -->
+<div class="card">
+    <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <h2 style="margin: 0; color: white;">✨ Risk Prevention Best Practices</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            <div class="card" style="border-left: 4px solid #4caf50;">
+                <div class="card-body">
+                    <h4 style="margin-top: 0;">📊 Data Collection</h4>
+                    <ul class="text-muted" style="font-size: 0.875rem;">
+                        <li>Record yield data after each harvest</li>
+                        <li>Test soil every 3-6 months</li>
+                        <li>Track weather conditions regularly</li>
+                        <li>Maintain detailed farm records</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card" style="border-left: 4px solid #2196f3;">
+                <div class="card-body">
+                    <h4 style="margin-top: 0;">🌱 Soil Management</h4>
+                    <ul class="text-muted" style="font-size: 0.875rem;">
+                        <li>Monitor and adjust pH levels</li>
+                        <li>Apply fertilizers based on tests</li>
+                        <li>Maintain organic matter content</li>
+                        <li>Prevent soil erosion</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card" style="border-left: 4px solid #ff9800;">
+                <div class="card-body">
+                    <h4 style="margin-top: 0;">📈 Performance Monitoring</h4>
+                    <ul class="text-muted" style="font-size: 0.875rem;">
+                        <li>Compare yields to typical values</li>
+                        <li>Identify declining trends early</li>
+                        <li>Review practices regularly</li>
+                        <li>Implement improvements quickly</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="alert alert-info">
+    <strong>ℹ️ No assessment available yet.</strong>
+    <p>Select a farm above to perform a risk assessment.</p>
+</div>
+{% endif %}
+
+{% else %}
+<!-- Initial State -->
+<div class="card">
+    <div class="card-body">
+        <div class="text-center" style="padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">⚠️</div>
+            <h2>Assess Farm Risks</h2>
+            <p class="text-muted">Select a farm above to identify potential risks and receive mitigation strategies to protect your farm's productivity.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="mt-2">
+    <a href="{% url 'decision_support' %}" class="btn btn-secondary">← Back to Decision Support</a>
+</div>
+
+{% endblock %}

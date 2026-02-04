@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Yield Prediction - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🤖 AI Yield Prediction</h1>
+    <p class="page-subtitle">Machine learning-based crop yield forecasting using Random Forest</p>
+</div>
+
+{% if prediction %}
+<!-- Prediction Results -->
+<div class="card mb-2" style="border: 2px solid #2d5016;">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0; color: white;">🎯 Prediction Results</h2>
+        {% if prediction.method == 'ml' %}
+        <span class="badge badge-success" style="font-size: 0.9rem; background: #4caf50;">✓ Machine Learning</span>
+        {% else %}
+        <span class="badge badge-info" style="font-size: 0.9rem; background: #2196f3;">Rule-Based Estimation</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4 mb-2">
+            <div class="stat-card" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+                <span class="stat-value" style="color: white;">{{ prediction.predicted_yield_per_hectare }}</span>
+                <span class="stat-label" style="color: rgba(255,255,255,0.9);">Predicted Yield (kg/ha)</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+                <span class="stat-value" style="color: white;">{{ prediction.total_predicted_yield|floatformat:0 }}</span>
+                <span class="stat-label" style="color: rgba(255,255,255,0.9);">Total Yield (kg)</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+                <span class="stat-value" style="color: white;">{{ prediction.confidence }}%</span>
+                <span class="stat-label" style="color: rgba(255,255,255,0.9);">Confidence</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #9c27b0 0%, #ab47bc 100%); color: white;">
+                <span class="stat-value" style="font-size: 1.2rem; color: white;">{{ prediction.min_yield|floatformat:0 }} - {{ prediction.max_yield|floatformat:0}}</span>
+                <span class="stat-label" style="color: rgba(255,255,255,0.9);">Expected Range (kg/ha)</span>
+            </div>
+        </div>
+        
+        <div class="alert alert-info">
+            <strong>📊 Interpretation:</strong> Based on the provided conditions, the AI model predicts a yield of 
+            <strong>{{ prediction.predicted_yield_per_hectare }} kg/ha</strong> with 
+            <strong>{{ prediction.confidence }}% confidence</strong>. 
+            The expected range is between {{ prediction.min_yield|floatformat:0 }} and {{ prediction.max_yield|floatformat:0 }} kg/ha.
+        </div>
+    </div>
+</div>
+
+<!-- Recommendations -->
+{% if recommendations %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">💡 Recommendations & Insights</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-1">
+            {% for rec in recommendations %}
+            <div class="card" style="border-left: 4px solid 
+                {% if rec.priority == 'high' %}#f44336
+                {% elif rec.priority == 'medium' %}#ff9800
+                {% elif rec.priority == 'success' %}#4caf50
+                {% else %}#2196f3{% endif %};">
+                <div class="card-body">
+                    <h3 style="margin-top: 0; color: 
+                        {% if rec.priority == 'high' %}#f44336
+                        {% elif rec.priority == 'medium' %}#ff9800
+                        {% elif rec.priority == 'success' %}#4caf50
+                        {% else %}#2196f3{% endif %};">
+                        {{ rec.icon }} {{ rec.category }}
+                        <span class="badge 
+                            {% if rec.priority == 'high' %}badge-danger
+                            {% elif rec.priority == 'medium' %}badge-warning
+                            {% elif rec.priority == 'success' %}badge-success
+                            {% else %}badge-info{% endif %}" style="float: right;">
+                            {{ rec.priority|upper }}
+                        </span>
+                    </h3>
+                    <p style="margin-bottom: 0.5rem;"><strong>{{ rec.message }}</strong></p>
+                    <p style="margin: 0; color: #666;"><em>Action: {{ rec.action }}</em></p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Re-run prediction button -->
+<div class="text-center mb-2">
+    <a href="{% url 'predict_yield' %}" class="btn btn-primary">🔄 New Prediction</a>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">🏠 Back to Dashboard</a>
+</div>
+
+{% else %}
+<!-- Prediction Form -->
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            
+            <h3 style="margin-top: 0;">📋 Basic Information</h3>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.farm.id_for_label }}">Farm *</label>
+                    {{ form.farm }}
+                    {% if form.farm.errors %}
+                        <div class="alert alert-danger">{{ form.farm.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.crop.id_for_label }}">Crop *</label>
+                    {{ form.crop }}
+                    {% if form.crop.errors %}
+                        <div class="alert alert-danger">{{ form.crop.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.season.id_for_label }}">Season *</label>
+                    {{ form.season }}
+                    {% if form.season.errors %}
+                        <div class="alert alert-danger">{{ form.season.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.area_planted.id_for_label }}">Area to Plant (ha) *</label>
+                    {{ form.area_planted }}
+                    {% if form.area_planted.errors %}
+                        <div class="alert alert-danger">{{ form.area_planted.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <hr>
+            <h3>🌱 Soil Parameters</h3>
+            <p class="text-muted">Latest soil test data will be auto-filled if available</p>
+            
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.ph_level.id_for_label }}">pH Level *</label>
+                    {{ form.ph_level }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.nitrogen_content.id_for_label }}">Nitrogen (kg/ha) *</label>
+                    {{ form.nitrogen_content }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.phosphorus_content.id_for_label }}">Phosphorus (kg/ha) *</label>
+                    {{ form.phosphorus_content }}
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.potassium_content.id_for_label }}">Potassium (kg/ha) *</label>
+                    {{ form.potassium_content }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.organic_matter_percent.id_for_label }}">Organic Matter (%) *</label>
+                    {{ form.organic_matter_percent }}
+                </div>
+            </div>
+
+            <hr>
+            <h3>🌤️ Weather Conditions</h3>
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.avg_temperature.id_for_label }}">Avg Temperature (°C) *</label>
+                    {{ form.avg_temperature }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.rainfall.id_for_label }}">Expected Rainfall (mm) *</label>
+                    {{ form.rainfall }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.humidity.id_for_label }}">Avg Humidity (%) *</label>
+                    {{ form.humidity }}
+                </div>
+            </div>
+
+            <div class="alert alert-info mt-2">
+                <strong>ℹ️ Note:</strong> The AI model uses Random Forest Regressor trained on historical yield data. 
+                Predictions are based on crop characteristics, soil nutrients, weather patterns, and farm conditions.
+            </div>
+
+            <div class="d-flex gap-1 mt-2">
+                <button type="submit" class="btn btn-success" style="flex: 1;">🤖 Generate AI Prediction</button>
+                <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+
+{% block title %}Benchmarking Analysis - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📈 Benchmarking Analysis</h1>
+    <p class="page-subtitle">Compare actual performance against typical yields and identify top performers</p>
+</div>
+
+<!-- Overall Statistics -->
+<div class="grid grid-3 mb-2">
+    <div class="stat-card" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ overall_stats.total_records|default:"0" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Total Yield Records</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ overall_stats.avg_yield|floatformat:0|default:"N/A" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Average Yield (kg/ha)</span>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white;">
+        <span class="stat-value" style="color: white;">{{ overall_stats.total_production|floatformat:0|default:"N/A" }}</span>
+        <span class="stat-label" style="color: rgba(255,255,255,0.9);">Total Production (kg)</span>
+    </div>
+</div>
+
+<!-- Crop Performance Benchmarks -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🌾 Crop Performance vs Typical Yields</h2>
+    </div>
+    <div class="card-body">
+        {% if crop_benchmarks %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Crop</th>
+                        <th>Typical Yield (kg/ha)</th>
+                        <th>Actual Avg (kg/ha)</th>
+                        <th>Max Achieved (kg/ha)</th>
+                        <th>Min (kg/ha)</th>
+                        <th>Records</th>
+                        <th>Performance</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for benchmark in crop_benchmarks %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'crop_detail' benchmark.crop.pk %}">
+                                <strong>{{ benchmark.crop.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ benchmark.typical_yield|floatformat:0 }}</td>
+                        <td><span class="badge badge-info">{{ benchmark.actual_avg|floatformat:0 }}</span></td>
+                        <td>{{ benchmark.max_yield|floatformat:0 }}</td>
+                        <td>{{ benchmark.min_yield|floatformat:0 }}</td>
+                        <td>{{ benchmark.total_records }}</td>
+                        <td>
+                            {% if benchmark.performance_percent > 0 %}
+                                <span class="badge badge-success">+{{ benchmark.performance_percent|floatformat:1 }}%</span>
+                            {% else %}
+                                <span class="badge badge-warning">{{ benchmark.performance_percent|floatformat:1 }}%</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if benchmark.performance_status == 'excellent' %}
+                                <span class="badge badge-success">🌟 Excellent</span>
+                            {% elif benchmark.performance_status == 'good' %}
+                                <span class="badge badge-info">✓ Good</span>
+                            {% else %}
+                                <span class="badge badge-warning">⚠ Below Typical</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Performance Chart -->
+        <div class="mt-2">
+            <canvas id="cropBenchmarkChart" style="max-height: 400px;"></canvas>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <strong>ℹ️ No crop benchmark data available.</strong> Add yield records to see performance comparisons.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Farm Performance Rankings -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🏆 Farm Performance Rankings</h2>
+    </div>
+    <div class="card-body">
+        {% if farm_benchmarks %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Farm</th>
+                        <th>Location</th>
+                        <th>Avg Yield (kg/ha)</th>
+                        <th>Max Yield (kg/ha)</th>
+                        <th>Total Area (ha)</th>
+                        <th>Records</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for farm in farm_benchmarks %}
+                    <tr>
+                        <td>
+                            {% if forloop.counter == 1 %}
+                                <span class="badge" style="background: gold; color: #000;">🥇 #1</span>
+                            {% elif forloop.counter == 2 %}
+                                <span class="badge" style="background: silver; color: #000;">🥈 #2</span>
+                            {% elif forloop.counter == 3 %}
+                                <span class="badge" style="background: #cd7f32; color: #fff;">🥉 #3</span>
+                            {% else %}
+                                <span class="badge badge-secondary">#{{ forloop.counter }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'farm_detail' farm.farm.pk %}">
+                                <strong>{{ farm.farm.name }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ farm.farm.location }}</td>
+                        <td><span class="badge badge-success">{{ farm.avg_yield|floatformat:0 }}</span></td>
+                        <td>{{ farm.max_yield|floatformat:0 }}</td>
+                        <td>{{ farm.total_area|floatformat:1 }}</td>
+                        <td>{{ farm.total_records }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Farm Performance Chart -->
+        <div class="mt-2">
+            <canvas id="farmRankingChart" style="max-height: 350px;"></canvas>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <strong>ℹ️ No farm performance data available.</strong> Add yield records to see rankings.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Performance Insights -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">💡 Performance Insights</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div class="card" style="border-left: 4px solid #4caf50;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">🌟 Top Performers</h3>
+                    {% if crop_benchmarks %}
+                    <p><strong>Best Crop Performance:</strong></p>
+                    {% for benchmark in crop_benchmarks|slice:":3" %}
+                    <p>{{ forloop.counter }}. {{ benchmark.crop.name }} - {{ benchmark.performance_percent|floatformat:1 }}% above typical</p>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted">No data available</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card" style="border-left: 4px solid #2196f3;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">📊 Improvement Opportunities</h3>
+                    {% if crop_benchmarks %}
+                    <p><strong>Crops Below Typical Yield:</strong></p>
+                    {% for benchmark in crop_benchmarks %}
+                        {% if benchmark.performance_status == 'below' %}
+                        <p>• {{ benchmark.crop.name }} - {{ benchmark.performance_percent|floatformat:1 }}% below typical</p>
+                        {% endif %}
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted">No data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-2 mb-2">
+    <a href="{% url 'compare_yields' %}" class="btn btn-primary">📊 Yield Comparison</a>
+    <a href="{% url 'performance_trends' %}" class="btn btn-info">📈 Performance Trends</a>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">🏠 Dashboard</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if crop_benchmarks %}
+    // Crop Benchmark Chart
+    const cropCtx = document.getElementById('cropBenchmarkChart');
+    if (cropCtx) {
+        const cropData = {{ crop_benchmarks|safe }};
+        const cropNames = [{% for b in crop_benchmarks %}'{{ b.crop.name }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+        const typicalYields = [{% for b in crop_benchmarks %}{{ b.typical_yield }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        const actualYields = [{% for b in crop_benchmarks %}{{ b.actual_avg }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        
+        new Chart(cropCtx, {
+            type: 'bar',
+            data: {
+                labels: cropNames,
+                datasets: [
+                    {
+                        label: 'Typical Yield',
+                        data: typicalYields,
+                        backgroundColor: '#9e9e9e',
+                        borderColor: '#757575',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Actual Average',
+                        data: actualYields,
+                        backgroundColor: '#4caf50',
+                        borderColor: '#388e3c',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Crop Performance: Typical vs Actual Yields'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Yield (kg/ha)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+    
+    {% if farm_benchmarks %}
+    // Farm Ranking Chart
+    const farmCtx = document.getElementById('farmRankingChart');
+    if (farmCtx) {
+        const farmNames = [{% for f in farm_benchmarks|slice:":10" %}'{{ f.farm.name }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+        const farmYields = [{% for f in farm_benchmarks|slice:":10" %}{{ f.avg_yield }}{% if not forloop.last %},{% endif %}{% endfor %}];
+        
+        new Chart(farmCtx, {
+            type: 'horizontalBar',
+            data: {
+                labels: farmNames,
+                datasets: [{
+                    label: 'Average Yield (kg/ha)',
+                    data: farmYields,
+                    backgroundColor: '#2196f3',
+                    borderColor: '#1976d2',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'Top 10 Farms by Average Yield'
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Average Yield (kg/ha)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+});
+</script>
+
+{% endblock %}

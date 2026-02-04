@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-Based Crop Yield Forecasting and Decision Support System">
+    <title>{% block title %}Crop Yield Forecasting System{% endblock %}</title>
+    
+    {% load static %}
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="{% url 'dashboard' %}" class="navbar-brand">
+                <span>🌾</span>
+                <span>Crop Yield Forecasting</span>
+            </a>
+            <ul class="nav-menu">
+                <li><a href="{% url 'dashboard' %}" class="nav-link {% if request.path == '/' %}active{% endif %}">Dashboard</a></li>
+                <li><a href="{% url 'farm_list' %}" class="nav-link {% if 'farms' in request.path %}active{% endif %}">Farms</a></li>
+                <li><a href="{% url 'crop_list' %}" class="nav-link {% if 'crops' in request.path %}active{% endif %}">Crops</a></li>
+                <li><a href="{% url 'yield_list' %}" class="nav-link {% if 'yields' in request.path %}active{% endif %}">Yield Records</a></li>
+                <li><a href="{% url 'predict_yield' %}" class="nav-link {% if 'predict' in request.path %}active{% endif %}">AI Prediction</a></li>
+                <li class="nav-dropdown">
+                    <a href="#" class="nav-link {% if 'analytics' in request.path %}active{% endif %}">Analytics ▾</a>
+                    <ul class="dropdown-menu">
+                        <li><a href="{% url 'weather_analytics' %}">🌤️ Weather</a></li>
+                        <li><a href="{% url 'soil_analytics' %}">🌱 Soil</a></li>
+                    </ul>
+                </li>
+                <li class="nav-dropdown">
+                    <a href="#" class="nav-link {% if 'compare' in request.path %}active{% endif %}">Compare ▾</a>
+                    <ul class="dropdown-menu">
+                        <li><a href="{% url 'compare_yields' %}">📊 Yield Comparison</a></li>
+                        <li><a href="{% url 'benchmark_analysis' %}">📈 Benchmarks</a></li>
+                        <li><a href="{% url 'performance_trends' %}">📉 Trends</a></li>
+                    </ul>
+                </li>
+                <li class="nav-dropdown">
+                    <a href="#" class="nav-link {% if 'decision' in request.path %}active{% endif %}">Decision ▾</a>
+                    <ul class="dropdown-menu">
+                        <li><a href="{% url 'decision_support' %}">🎯 Overview</a></li>
+                        <li><a href="{% url 'crop_recommendation' %}">🌱 Crop Recommendation</a></li>
+                        <li><a href="{% url 'planting_advisor' %}">📅 Planting Advisor</a></li>
+                        <li><a href="{% url 'resource_optimizer' %}">⚙️ Resource Optimizer</a></li>
+                        <li><a href="{% url 'risk_assessment' %}">⚠️ Risk Assessment</a></li>
+                    </ul>
+                </li>
+                <li><a href="{% url 'report_home' %}" class="nav-link {% if 'reports' in request.path %}active{% endif %}">📄 Reports</a></li>
+                <li><a href="/admin/" class="nav-link">Admin</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 Crop Yield Forecasting and Decision Support System</p>
+        <p>Powered by AI | Django & scikit-learn</p>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

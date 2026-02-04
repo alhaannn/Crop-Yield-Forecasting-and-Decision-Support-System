@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Crops - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-between align-center">
+    <div>
+        <h1 class="page-title">🌾 Crops</h1>
+        <p class="page-subtitle">Manage crop types in your system</p>
+    </div>
+    <a href="{% url 'crop_create' %}" class="btn btn-primary">➕ Add New Crop</a>
+</div>
+
+{% if crops %}
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Crop Name</th>
+                <th>Variety</th>
+                <th>Growing Season</th>
+                <th>Typical Yield</th>
+                <th>Water Requirement</th>
+                <th>Temp Range</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for crop in crops %}
+            <tr>
+                <td><a href="{% url 'crop_detail' crop.pk %}"><strong>{{ crop.name }}</strong></a></td>
+                <td>{{ crop.variety }}</td>
+                <td><span class="badge badge-success">{{ crop.get_growing_season_display }}</span></td>
+                <td>{{ crop.typical_yield_per_hectare|floatformat:0 }} kg/ha</td>
+                <td><span class="badge badge-info">{{ crop.get_water_requirement_display }}</span></td>
+                <td>{{ crop.optimal_temperature_min }}°C - {{ crop.optimal_temperature_max }}°C</td>
+                <td>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'crop_detail' crop.pk %}" class="btn btn-info" style="padding: 0.5rem 1rem;">View</a>
+                        <a href="{% url 'crop_update' crop.pk %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Edit</a>
+                        <a href="{% url 'crop_delete' crop.pk %}" class="btn btn-danger" style="padding: 0.5rem 1rem;">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card text-center">
+    <div class="card-body">
+        <h3>No Crops Yet</h3>
+        <p class="text-muted">Start by adding crop types to your system.</p>
+        <a href="{% url 'crop_create' %}" class="btn btn-primary">➕ Add Your First Crop</a>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

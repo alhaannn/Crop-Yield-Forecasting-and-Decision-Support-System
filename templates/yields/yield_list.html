@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Yield Records - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-between align-center">
+    <div>
+        <h1 class="page-title">📊 Yield Records</h1>
+        <p class="page-subtitle">Historical crop yield data</p>
+    </div>
+    <a href="{% url 'yield_create' %}" class="btn btn-success">➕ Add Yield Record</a>
+</div>
+
+{% if yields %}
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Farm</th>
+                <th>Crop</th>
+                <th>Season</th>
+                <th>Year</th>
+                <th>Area Planted</th>
+                <th>Total Yield</th>
+                <th>Yield/Hectare</th>
+                <th>Harvest Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for yield in yields %}
+            <tr>
+                <td><a href="{% url 'farm_detail' yield.farm.pk %}">{{ yield.farm.name }}</a></td>
+                <td><a href="{% url 'crop_detail' yield.crop.pk %}">{{ yield.crop.name }}</a></td>
+                <td><span class="badge badge-info">{{ yield.get_season_display }}</span></td>
+                <td>{{ yield.year }}</td>
+                <td>{{ yield.area_planted }} ha</td>
+                <td>{{ yield.actual_yield|floatformat:2 }} kg</td>
+                <td><strong>{{ yield.yield_per_hectare|floatformat:2 }} kg/ha</strong></td>
+                <td>{{ yield.harvest_date|date:"d M Y" }}</td>
+                <td>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'yield_update' yield.pk %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Edit</a>
+                        <a href="{% url 'yield_delete' yield.pk %}" class="btn btn-danger" style="padding: 0.5rem 1rem;">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card text-center">
+    <div class="card-body">
+        <h3>No Yield Records Yet</h3>
+        <p class="text-muted">Start tracking your crop yields by adding your first record.</p>
+        <a href="{% url 'yield_create' %}" class="btn btn-success">➕ Add Your First Yield Record</a>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

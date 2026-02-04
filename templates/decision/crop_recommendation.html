@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Crop Recommendation - Decision Support{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">🌱 Crop Recommendation System</h1>
+    <p class="page-subtitle">Get personalized recommendations for the best crops to grow on your farm</p>
+</div>
+
+<!-- Farm Selection -->
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🎯 Select Your Farm</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" class="d-flex align-center gap-1">
+            <div class="form-group" style="flex: 1;">
+                <label class="form-label">Choose a farm to analyze:</label>
+                <select name="farm" class="form-control" required>
+                    <option value="">-- Select a farm --</option>
+                    {% for farm in farms %}
+                    <option value="{{ farm.pk }}" {% if selected_farm.pk == farm.pk %}selected{% endif %}>
+                        {{ farm.name }} - {{ farm.location }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-top: 2rem;">
+                <button type="submit" class="btn btn-success">🔍 Get Recommendations</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if selected_farm %}
+<!-- Farm Information -->
+<div class="card mb-2" style="border-left: 4px solid #2196f3;">
+    <div class="card-body">
+        <h3 style="margin-top: 0;">📍 Analyzing: {{ selected_farm.name }}</h3>
+        <p><strong>Location:</strong> {{ selected_farm.location }}</p>
+        <p><strong>Total Area:</strong> {{ selected_farm.total_area }} hectares</p>
+        {% if selected_farm.latitude and selected_farm.longitude %}
+        <p><strong>Coordinates:</strong> {{ selected_farm.latitude }}, {{ selected_farm.longitude }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recommendations -->
+{% if recommendations %}
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">💡 Crop Recommendations</h2>
+    </div>
+    <div class="card-body">
+        <p class="mb-2"><strong>Based on analysis of soil conditions, historical performance, and crop potential, here are our recommendations:</strong></p>
+        
+        <!-- Top 3 Recommendations -->
+        <div class="grid grid-3 mb-2">
+            {% for rec in recommendations|slice:":3" %}
+            <div class="card" style="border-left: 4px solid 
+                {% if rec.badge == 'success' %}#4caf50{% elif rec.badge == 'info' %}#2196f3{% elif rec.badge == 'warning' %}#ff9800{% else %}#f44336{% endif %};">
+                <div class="card-body">
+                    <div class="d-flex justify-between align-center mb-1">
+                        <h3 style="margin: 0;">{{ rec.crop.name }}</h3>
+                        <span class="badge badge-{{ rec.badge }}">Score: {{ rec.score }}</span>
+                    </div>
+                    <div class="mb-1">
+                        <strong>Recommendation:</strong>
+                        <span class="badge badge-{{ rec.badge }}">{{ rec.recommendation }}</span>
+                    </div>
+                    <p><strong>Why this crop?</strong></p>
+                    <ul>
+                        {% for reason in rec.reasons %}
+                        <li>✓ {{ reason }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if rec.warnings %}
+                    <p><strong>⚠️ Considerations:</strong></p>
+                    <ul>
+                        {% for warning in rec.warnings %}
+                        <li class="text-muted">{{ warning }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <p><strong>Typical Yield:</strong> {{ rec.crop.typical_yield_per_hectare }} kg/ha</p>
+                    <a href="{% url 'crop_detail' rec.crop.pk %}" class="btn btn-sm btn-outline">View Crop Details →</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- All Recommendations Table -->
+        <h3>All Crop Suitability Scores</h3>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Crop</th>
+                        <th>Score</th>
+                        <th>Recommendation</th>
+                        <th>Typical Yield</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in recommendations %}
+                    <tr>
+                        <td>
+                            {% if forloop.counter <= 3 %}
+                                {% if forloop.counter == 1 %}🥇
+                                {% elif forloop.counter == 2 %}🥈
+                                {% else %}🥉
+                                {% endif %}
+                            {% else %}
+                                #{{ forloop.counter }}
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ rec.crop.name }}</strong></td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="background: #e0e0e0; width: 100px; height: 20px; border-radius: 10px; overflow: hidden;">
+                                    <div style="background: 
+                                        {% if rec.badge == 'success' %}#4caf50
+                                        {% elif rec.badge == 'info' %}#2196f3
+                                        {% elif rec.badge == 'warning' %}#ff9800
+                                        {% else %}#f44336{% endif %};
+                                        width: {{ rec.score }}%; height: 100%;"></div>
+                                </div>
+                                <span><strong>{{ rec.score }}</strong>/100</span>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-{{ rec.badge }}">{{ rec.recommendation }}</span></td>
+                        <td>{{ rec.crop.typical_yield_per_hectare|floatformat:0 }} kg/ha</td>
+                        <td>
+                            <a href="{% url 'crop_detail' rec.crop.pk %}" class="btn btn-sm btn-outline">Details</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- How Scoring Works -->
+<div class="card">
+    <div class="card-header">
+        <h2 style="margin: 0;">📊 How We Calculate Scores</h2>
+    </div>
+    <div class="card-body">
+        <p><strong>Our recommendation system evaluates each crop across multiple factors:</strong></p>
+        <div class="grid grid-2">
+            <div>
+                <h4>Scoring Criteria:</h4>
+                <ul>
+                    <li><strong>Historical Performance (0-40 points):</strong> How well has this crop performed on your farm in the past?</li>
+                    <li><strong>Soil pH Suitability (0-20 points):</strong> Is your soil pH optimal for this crop?</li>
+                    <li><strong>Nitrogen Levels (0-15 points):</strong> Does your soil have adequate nitrogen?</li>
+                    <li><strong>Market Potential (0-15 points):</strong> Does this crop have high yield potential?</li>
+                </ul>
+            </div>
+            <div>
+                <h4>Recommendation Categories:</h4>
+                <ul>
+                    <li><strong>70-100 points:</strong> <span class="badge badge-success">Highly Recommended</span></li>
+                    <li><strong>50-69 points:</strong> <span class="badge badge-info">Recommended</span></li>
+                    <li><strong>30-49 points:</strong> <span class="badge badge-warning">Consider with Caution</span></li>
+                    <li><strong>0-29 points:</strong> <span class="badge badge-danger">Not Recommended</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="alert alert-info">
+    <strong>ℹ️ No analysis available yet.</strong>
+    <p>Please select a farm above to get crop recommendations.</p>
+</div>
+{% endif %}
+
+{% else %}
+<!-- Initial State -->
+<div class="card">
+    <div class="card-body">
+        <div class="text-center" style="padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🌱</div>
+            <h2>Ready to Find the Best Crops for Your Farm?</h2>
+            <p class="text-muted">Select a farm above to receive personalized crop recommendations based on soil conditions, historical data, and crop potential.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="mt-2">
+    <a href="{% url 'decision_support' %}" class="btn btn-secondary">← Back to Decision Support</a>
+</div>
+
+{% endblock %}

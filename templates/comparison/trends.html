@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+
+{% block title %}Performance Trends - Crop Yield Forecasting{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📈 Performance Trends Over Time</h1>
+    <p class="page-subtitle">Analyze yield trends and productivity improvements across years</p>
+</div>
+
+<!-- Yearly Performance Overview -->
+{% if yearly_performance %}
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #2d5016 0%, #4a7c2c 100%); color: white;">
+        <h2 style="margin: 0; color: white;">📊 Yearly Performance Overview</h2>
+    </div>
+    <div class="card-body">
+        <canvas id="yearlyTrendChart" style="max-height: 400px;"></canvas>
+    </div>
+</div>
+
+<!-- Yearly Statistics Table -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">📅 Year-by-Year Statistics</h2>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Average Yield (kg/ha)</th>
+                        <th>Total Production (kg)</th>
+                        <th>Total Area (ha)</th>
+                        <th>Records</th>
+                        <th>Productivity (kg/ha)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for year in yearly_performance %}
+                    <tr>
+                        <td><strong>{{ year.year }}</strong></td>
+                        <td><span class="badge badge-success">{{ year.avg_yield|floatformat:0 }}</span></td>
+                        <td>{{ year.total_production|floatformat:0 }}</td>
+                        <td>{{ year.total_area|floatformat:1 }}</td>
+                        <td>{{ year.record_count }}</td>
+                        <td>
+                            {% widthratio year.total_production year.total_area 1 as productivity %}
+                            {{ productivity|floatformat:0 }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info mb-2">
+    <strong>ℹ️ No yearly performance data available.</strong> Add yield records to see trends over time.
+</div>
+{% endif %}
+
+<!-- Crop-Specific Trends -->
+{% if crop_trends %}
+<div class="card mb-2">
+    <div class="card-header" style="background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white;">
+        <h2 style="margin: 0; color: white;">🌾 Crop-Specific Performance Trends</h2>
+    </div>
+    <div class="card-body">
+        <canvas id="cropTrendsChart" style="max-height: 450px;"></canvas>
+    </div>
+</div>
+
+<!-- Crop Trends Summary -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">📊 Crop Trends Summary</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            {% for crop_name, trend in crop_trends.items %}
+            <div class="card" style="border-left: 4px solid #4caf50;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">{{ crop_name }}</h3>
+                    <p><strong>Years Tracked:</strong> {{ trend.years|length }}</p>
+                    <p><strong>Avg Yield:</strong> 
+                        {% widthratio trend.yields|length 0 trend.yields|length as count %}
+                        {% with total=0 %}
+                            {% for yield in trend.yields %}
+                                {% with total=total|add:yield %}{% endwith %}
+                            {% endfor %}
+                        {% endwith %}
+                        <span class="badge badge-info">
+                            {% widthratio trend.yields|join:""|add:"0" trend.yields|length 1 %}
+                        </span> kg/ha
+                    </p>
+                    {% if trend.years|length > 1 %}
+                    <p><strong>Trend:</strong>
+                        {% with first=trend.yields|first last=trend.yields|last %}
+                            {% if last > first %}
+                                <span class="badge badge-success">📈 Improving</span>
+                            {% elif last < first %}
+                                <span class="badge badge-warning">📉 Declining</span>
+                            {% else %}
+                                <span class="badge badge-info">➡️ Stable</span>
+                            {% endif %}
+                        {% endwith %}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Trend Insights -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 style="margin: 0;">💡 Trend Insights & Analysis</h2>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div class="card" style="border-left: 4px solid #2196f3;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">📈 Growth Analysis</h3>
+                    {% if yearly_performance|length > 1 %}
+                    {% with first=yearly_performance|first last=yearly_performance|last %}
+                    <p><strong>Overall Trend:</strong></p>
+                    <p>From {{ first.year }} to {{ last.year }}</p>
+                    <p>Average Yield: 
+                        {% if last.avg_yield > first.avg_yield %}
+                            🔼 Increased by {{ last.avg_yield|floatformat:0|add:"-"|add:first.avg_yield|floatformat:0 }} kg/ha
+                        {% elif last.avg_yield < first.avg_yield %}
+                            🔽 Decreased by {{ first.avg_yield|floatformat:0|add:"-"|add:last.avg_yield|floatformat:0 }} kg/ha
+                        {% else %}
+                            ➡️ Remained stable
+                        {% endif %}
+                    </p>
+                    <p>Total Production:
+                        {% if last.total_production > first.total_production %}
+                            🔼 Improved
+                        {% else %}
+                            🔽 Declined
+                        {% endif %}
+                    </p>
+                    {% endwith %}
+                    {% else %}
+                    <p class="text-muted">Need multiple years of data for trend analysis</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card" style="border-left: 4px solid #ff9800;">
+                <div class="card-body">
+                    <h3 style="margin-top: 0;">🎯 Recommendations</h3>
+                    <ul>
+                        <li>Monitor consistent performers for best practices</li>
+                        <li>Investigate declining trends for improvement areas</li>
+                        <li>Track seasonal variations in yield patterns</li>
+                        <li>Compare against typical yields for benchmarking</li>
+                        <li>Use AI predictions for future planning</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mb-2">
+    <a href="{% url 'compare_yields' %}" class="btn btn-primary">📊 Yield Comparison</a>
+    <a href="{% url 'benchmark_analysis' %}" class="btn btn-success">📈 Benchmarks</a>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">🏠 Dashboard</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if trend_data %}
+    // Yearly Trend Chart
+    const yearlyCtx = document.getElementById('yearlyTrendChart');
+    if (yearlyCtx) {
+        new Chart(yearlyCtx, {
+            type: 'line',
+            data: {
+                labels: {{ trend_data.years|safe }},
+                datasets: [
+                    {
+                        label: 'Average Yield (kg/ha)',
+                        data: {{ trend_data.avg_yields|safe }},
+                        borderColor: '#4caf50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        tension: 0.3,
+                        yAxisID: 'y',
+                        fill: true
+                    },
+                    {
+                        label: 'Total Production (kg)',
+                        data: {{ trend_data.total_production|safe }},
+                        borderColor: '#2196f3',
+                        backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                        tension: 0.3,
+                        yAxisID: 'y1',
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Performance Trends Over Time'
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Average Yield (kg/ha)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Total Production (kg)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+    
+    {% if crop_trends %}
+    // Crop-Specific Trends Chart
+    const cropCtx = document.getElementById('cropTrendsChart');
+    if (cropCtx) {
+        const colors = ['#4caf50', '#2196f3', '#ff9800', '#9c27b0', '#f44336'];
+        const datasets = [];
+        let colorIndex = 0;
+        
+        {% for crop_name, trend in crop_trends.items %}
+        datasets.push({
+            label: '{{ crop_name }}',
+            data: {{ trend.yields|safe }},
+            borderColor: colors[colorIndex % colors.length],
+            backgroundColor: 'transparent',
+            tension: 0.3,
+            pointRadius: 4,
+            pointHoverRadius: 6
+        });
+        colorIndex++;
+        {% endfor %}
+        
+        // Get all unique years
+        const allYears = new Set();
+        {% for crop_name, trend in crop_trends.items %}
+            {{ trend.years|safe }}.forEach(year => allYears.add(year));
+        {% endfor %}
+        const years = Array.from(allYears).sort();
+        
+        new Chart(cropCtx, {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Crop Yield Trends Comparison'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Yield (kg/ha)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+});
+</script>
+
+{% endblock %}
